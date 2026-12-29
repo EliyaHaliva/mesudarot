@@ -14,6 +14,7 @@
   const reviewCarousel = document.querySelector("[data-reviews-carousel]");
   const reduceMotionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
   const whatsappUrl = "https://api.whatsapp.com/send?phone=972526086083";
+  const bookingUrl = "https://schedule.easybizy.net/mesudarot/welcome";
   const cookieChoiceKey = "mesudarotCookieChoice";
   const i18n = window.MesudarotI18n;
   // The statement used to be a dialog on this page; old links now go to its own page.
@@ -594,10 +595,31 @@
     updateFixedBottomInset();
   }
 
+  // Carries the campaign parameters of this page over to the booking system.
+  // fbclid identifies the ad click, so it is left out after an "essential only" choice.
+  function updateBookingLinks(cookieChoice) {
+    const url = new URL(bookingUrl);
+
+    new URLSearchParams(window.location.search).forEach((value, name) => {
+      const isAllowedClickId = name === "fbclid" && cookieChoice !== "essential";
+
+      if (name.startsWith("utm_") || isAllowedClickId) {
+        url.searchParams.append(name, value);
+      }
+    });
+
+    document.querySelectorAll(`a[href^="${bookingUrl}"]`).forEach((link) => {
+      link.href = url.href;
+    });
+  }
+
   function saveCookieChoice(choice) {
     writeStorage(cookieChoiceKey, choice);
+    updateBookingLinks(choice);
     setCookieBannerVisibility(false);
   }
+
+  updateBookingLinks(readStorage(cookieChoiceKey));
 
   if (cookieBanner && !readStorage(cookieChoiceKey)) {
     setCookieBannerVisibility(true);
